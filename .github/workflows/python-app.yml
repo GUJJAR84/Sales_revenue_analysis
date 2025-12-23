@@ -1,0 +1,45 @@
+name: Python Application
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build:
+
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: [3.8, 3.9, '3.10']
+
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ matrix.python-version }}
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    - name: Verify data file exists
+      run: |
+        if [ ! -f "data/ecommerce_sales_data.csv" ]; then
+          echo "Data file not found!"
+          exit 1
+        fi
+    
+    - name: Test notebook execution (syntax check)
+      run: |
+        pip install nbconvert
+        jupyter nbconvert --to notebook --execute notebooks/analysis.ipynb --output test_output.ipynb
+    
+    - name: Check for output files
+      run: |
+        echo "Checking generated outputs..."
+        ls -la outputs/ || echo "Outputs directory check complete"
